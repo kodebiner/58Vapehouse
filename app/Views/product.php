@@ -15,6 +15,8 @@
     google.charts.setOnLoadCallback(drawChart);
 
     function drawChart() {
+        const container = document.getElementById('piechart');
+        if (!container) return;
         var data = new google.visualization.DataTable();
         data.addColumn('string', 'name');
         data.addColumn('number', 'stock');
@@ -30,7 +32,7 @@
             title: 'Category Percentage %'
         };
 
-        var chart = new google.visualization.PieChart(document.getElementById('piechart'));
+        var chart = new google.visualization.PieChart(container);
 
         chart.draw(data, options);
     }
@@ -40,16 +42,17 @@
 <?= $this->section('main') ?>
 
 <!-- Page Heading -->
-<div class="tm-card-header uk-light">
-    <div uk-grid class="uk-flex-middle">
-        <div class="uk-width-1-2@m">
-            <h3 class="tm-h3"><?= lang('Global.productList') ?></h3>
+<div class="tm-card-header tm-actions-header uk-light">
+    <div uk-grid class="uk-flex-middle uk-flex-between uk-grid-small">
+        <div class="uk-width-expand@m">
+            <h3 class="tm-h3 uk-margin-remove"><?= lang('Global.productList') ?></h3>
         </div>
 
         <!-- Button Trigger Modal Add -->
-        <div class="uk-width-1-2@m uk-text-right@m">
-            <button type="button" class="uk-button uk-button-primary uk-preserve-color uk-margin-right" uk-toggle="target: #tambahdata"><?= lang('Global.addProduct') ?></button>
-            <a type="button" class="uk-button uk-button-primary uk-preserve-color" href="export/prod" target="_blank"><?= lang('Global.export') ?></a>
+        <div class="uk-width-auto@m uk-width-1-1 tm-header-actions">
+            <button type="button" class="uk-button uk-button-primary uk-preserve-color" uk-toggle="target: #tambahdata"><?= lang('Global.addProduct') ?></button>
+            <a class="uk-button uk-button-success uk-preserve-color" href="export/prod" target="_blank"><?= lang('Global.export') ?></a>
+            <a class="uk-button uk-button-success uk-preserve-color" href="<?= base_url('export/photoneeds') ?>" target="_blank">Export Kebutuhan Foto Produk</a>
         </div>
         <!-- End Of Button Trigger Modal Add -->
 
@@ -835,7 +838,8 @@
                 <th><?= lang('Global.price') ?></th>
                 <th><?= lang('Global.stock') ?></th>
                 <th><?= lang('Global.brand') ?></th>
-                <th class="uk-width-small">Umur Produk</th>
+                <th class="uk-width-small">Umur Pergerakan</th>
+                <th class="uk-width-small">Umur Pembelian</th>
                 <?php if (in_groups('owner')) : ?>
                     <th class="uk-text-center"><?= lang('Global.action') ?></th>
                 <?php endif ?>
@@ -926,36 +930,8 @@
                             }
                         } ?>
                     </td>
-                    <td>
-                        <?php
-                        $formatday  = [];
-                        foreach ($stocks as $stock) {
-                            foreach ($variants as $variant) {
-                                // Check if this stock item matches the product and variant and outlet conditions
-                                $matchesProduct = ($variant['productid'] == $product['id']);
-                                $matchesVariant = ($stock['variantid'] == $variant['id']);
-                                $matchesOutlet  = ($outletPick === null) ? true: ($stock['outletid'] == $outletPick);
-                                if ($matchesProduct && $matchesVariant && $matchesOutlet) {
-                                    if ($stock['qty'] > 0) {
-                                        // Check if restock date is valid
-                                        $restockDate = $stock['restock'];
-                                        if ($restockDate !== null && $restockDate !== '0000-00-00 00:00:00' && $restockDate !== '') {
-                                            $origin      = new DateTime($restockDate);
-                                            $target      = new DateTime('now');
-                                            $interval    = $origin->diff($target); // Store the absolute day difference as string
-                                            $formatday[] = substr($interval->format('%R%a'), 1);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Show minimum day difference if available
-                        if (!empty($formatday)) {
-                            echo min($formatday) . ' ' . lang('Global.day');
-                        }
-                        ?>
-                    </td>
+                    <td><?php $age = $productAges[$product['id']]['movement'] ?? null; ?><?= $age === null ? '' : $age . ' ' . lang('Global.day') ?></td>
+                    <td><?php $age = $productAges[$product['id']]['purchase'] ?? null; ?><?= $age === null ? '' : $age . ' ' . lang('Global.day') ?></td>
                     <?php if (in_groups('owner')) : ?>
                         <td class="uk-child-width-auto uk-flex-center uk-grid-row-small uk-grid-column-small" uk-grid>
                             <!-- Button Trigger Modal Edit -->

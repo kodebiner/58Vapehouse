@@ -40,6 +40,36 @@ class export extends BaseController
     protected $auth;
     protected $config;
 
+    public function photoneeds()
+    {
+        if (!in_groups(['owner', 'supervisor', 'logistik'])) {
+            return $this->response->setStatusCode(403)->setBody('Akses ditolak.');
+        }
+        $rows = \Config\Database::connect()->table('product p')
+            ->select('p.name, b.name AS brand, c.name AS category')
+            ->join('brand b', 'b.id = p.brandid', 'left')
+            ->join('category c', 'c.id = p.catid', 'left')
+            ->where('p.is_archived', 0)->groupStart()->where('p.photo', null)
+            ->orWhere('TRIM(p.photo)', '')->groupEnd()->orderBy('p.name', 'ASC')->orderBy('p.id', 'ASC')
+            ->get()->getResultArray();
+        $businessName = trim((string) ($this->data['gconfig']['bizname'] ?? '')) ?: '58 Vapehouse';
+        $outlet = $this->data['outletPick'] === null ? null
+            : (array_column($this->data['outlets'], null, 'id')[$this->data['outletPick']] ?? null);
+        $html = '<table><thead>' . view('exports/header', [
+            'exportTitle' => 'Kebutuhan Foto Produk',
+            'exportBusinessName' => $this->data['outletPick'] === null ? $businessName : ($outlet['name'] ?? 'Tidak ada akses outlet'),
+            'exportAddress' => $this->data['outletPick'] === null ? 'Semua Outlet' : ($outlet['address'] ?? ''),
+            'columnCount' => 5,
+        ]) . '<tr><th>No</th><th>Keterangan</th><th>Nama</th><th>Merek</th><th>Kategori</th></tr></thead><tbody>';
+        foreach ($rows as $i => $row) {
+            $html .= '<tr><td>' . ($i + 1) . '</td><td>Belum ada foto</td><td>' . esc($row['name'])
+                . '</td><td>' . esc($row['brand'] ?? '') . '</td><td>' . esc($row['category'] ?? '') . '</td></tr>';
+        }
+        $html .= '</tbody></table>';
+        return $this->response->setContentType('application/vnd.ms-excel', 'UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="Kebutuhan Foto Produk.xls"')->setBody($html);
+    }
+
     public function prod()
     {
         // Calling Model
@@ -54,7 +84,7 @@ class export extends BaseController
         $products   = $ProductModel->where('is_archived', '0')->findAll();
 
         if ($this->data['outletPick'] === null) {
-            $bizzadd        = "All Outlets";
+            $bizzadd        = "Semua Outlet";
             $bizzname       = "58 Vapehouse AOT";
         } else {
             $outletpick     = $OutletModel->find($this->data['outletPick']);
@@ -77,6 +107,7 @@ class export extends BaseController
                     }
 
                     $toqty = 0;
+                    $restock = '';
                     if (!empty($stocks)) {
                         foreach ($stocks as $stock) {
                             $toqty += $stock['qty'];
@@ -152,7 +183,7 @@ class export extends BaseController
                 echo '<th>Harga Modal</th>';
                 echo '<th>Harga Rekomendasi</th>';
                 echo '<th>Stok</th>';
-                echo '<th>Umur Produk</th>';
+                echo '<th>Umur Pergerakan</th>';
                 echo '</tr>';
             echo '</thead>';
             echo '<tbody>';
@@ -238,7 +269,7 @@ class export extends BaseController
             $bizzadd    = $outletpick['address'];
             $bizzname   = $outletpick['name'];
         } else {
-            $bizzadd  = "All Outlets";
+            $bizzadd  = "Semua Outlet";
             $bizzname = "58vapehouse";
         }
         $transactions = $TransactionModel->findAll();
@@ -674,7 +705,7 @@ class export extends BaseController
         if ($this->data['outletPick'] === null) {
             $transaction    = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->find();
             $trxothers      = $TrxotherModel->notLike('description', 'Top Up')->notLike('description', 'Debt')->where('date >=', $startdate . ' 00:00:00')->where('date <=', $enddate . ' 23:59:59')->find();
-            $address        = "All Outlets";
+            $address        = "Semua Outlet";
             $outletname     = "58vapehouse";
         } else {
             $transaction    = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->where('outletid', $this->data['outletPick'])->find();
@@ -1090,7 +1121,7 @@ class export extends BaseController
             ->where('date >=', $startdate . ' 00:00:00')
             ->where('date <=', $enddate . ' 23:59:59');
 
-        $addres     = "All Outlets";
+        $addres     = "Semua Outlet";
         $outletname = "58vapehouse";
 
         if ($this->data['outletPick'] !== null) {
@@ -1131,13 +1162,13 @@ class export extends BaseController
         });
 
         header("Content-type: application/vnd-ms-excel");
-        header("Content-Disposition: attachment; filename=Laporan Pegawai $searchName ($startdate-$enddate).xls");
+        header("Content-Disposition: attachment; filename=Laporan Omset $searchName ($startdate-$enddate).xls");
 
         // export
         echo '<table>';
             echo '<thead>';
                 echo '<tr>';
-                    echo '<th colspan="3" style="align-text:center;">Ringkasan Pegawai</th>';
+                    echo '<th colspan="3" style="align-text:center;">Laporan Omset</th>';
                 echo '</tr>';
                 echo '<tr>';
                     echo '<th colspan="3" style="align-text:center;">' . $outletname . '</th>';
@@ -1212,7 +1243,7 @@ class export extends BaseController
         $adress = [];
         if ($this->data['outletPick'] === null) {
             $transactions   = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->findAll();
-            $outletname     = "All Outlets";
+            $outletname     = "Semua Outlet";
             $adress         = "58vapehouse";
         } else {
             $transactions   = $TransactionModel->where('date >=', $startdate . ' 00:00:00')->where('date <=', $enddate . ' 23:59:59')->where('outletid', $this->data['outletPick'])->findAll();
@@ -1430,7 +1461,7 @@ class export extends BaseController
 
         if ($this->data['outletPick'] === null) {
             $transactions = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->findAll();
-            $addres = "All Outlets";
+            $addres = "Semua Outlet";
             $outletname = "58vapehouse";
         } else {
             $transactions = $TransactionModel->where('outletid', $this->data['outletPick'])->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->findAll();
@@ -1737,7 +1768,7 @@ class export extends BaseController
 
         if ($this->data['outletPick'] === null) {
             $transactions = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->findAll();
-            $addres = "All Outlets";
+            $addres = "Semua Outlet";
             $outletname = "58vapehouse";
         } else {
             $transactions = $TransactionModel->where('outletid', $this->data['outletPick'])->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->findAll();
@@ -2012,7 +2043,7 @@ class export extends BaseController
             foreach ($outlets as $outlet) {
                 if ($outlet['id'] === $this->data['outletPick']) {
                     $outletname = "58VapeHouse";
-                    $addres     = "All Outlets";
+                    $addres     = "Semua Outlet";
                 }
             }
         } else {
@@ -2144,7 +2175,7 @@ class export extends BaseController
         $addres = '';
         if ($this->data['outletPick'] === null) {
             $transactions   = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->find();
-            $addres         = "All Outlets";
+            $addres         = "Semua Outlet";
             $outletname     = "58vapehouse";
         } else {
             $transactions   = $TransactionModel->where('outletid', $this->data['outletPick'])->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->find();
@@ -2255,7 +2286,7 @@ class export extends BaseController
         $addres = '';
         if ($this->data['outletPick'] === null) {
             $transaction    = $TransactionModel->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->find();
-            $addres         = "All Outlets";
+            $addres         = "Semua Outlet";
             $outletname     = "58vapehouse";
         } else {
             $transaction    = $TransactionModel->where('outletid', $this->data['outletPick'])->where('date >=', $startdate . " 00:00:00")->where('date <=', $enddate . " 23:59:59")->find();
@@ -2375,7 +2406,7 @@ class export extends BaseController
         
         if ($this->data['outletPick'] === null) {
             $presences  = $PresenceModel->where('datetime >=', $startdate . ' 00:00:00')->where('datetime <=', $enddate . ' 23:59:59')->find();
-            $addres     = "All Outlets";
+            $addres     = "Semua Outlet";
             $outletname = "58vapehouse";
         } else {
             $presences  = $PresenceModel->where('outletid', $this->data['outletPick'])->where('datetime >=', $startdate . ' 00:00:00')->where('datetime <=', $enddate . ' 23:59:59')->find();
@@ -2535,7 +2566,7 @@ class export extends BaseController
             $debtMap[$debt['memberid']][] = $debt;
         }
 
-        $addres     = "All Outlets";
+        $addres     = "Semua Outlet";
         $outletname = "58vapehouse";
         
         // Transaction Query
@@ -2878,28 +2909,37 @@ class export extends BaseController
             $startdate = $daterange[0];
             $enddate = $daterange[1];
         } else {
-            $startdate  = date('Y-m-1' . ' 00:00:00');
-            $enddate    = date('Y-m-t' . ' 23:59:59');
+            $startdate = date('Y-m-01');
+            $enddate = date('Y-m-t');
         }
+        $startdate = date('Y-m-d', strtotime($startdate));
+        $enddate = date('Y-m-d', strtotime($enddate));
         $date1 = date('Y-m-d', strtotime($startdate));
         $date2 = date('Y-m-d', strtotime($enddate));
 
-        $cashdata       = $CashModel->where('outletid', $this->data['outletPick'])->find();
-        $dailyreports   = $DailyReportModel->orderby('dateopen', 'DESC')->where('dateopen >=', $startdate . " 00:00:00")->where('dateopen <=', $enddate . " 23:59:59")->where('outletid', $this->data['outletPick'])->paginate(35, 'dailyreport');
-
-        // Outlet
-        $outlets        = $OutletModel->find($this->data['outletPick']);
-        $outletname     = $outlets['name'];
-        $address        = $outlets['address'];
+        $reportQuery = $DailyReportModel->where('dateopen >=', $startdate . ' 00:00:00')
+            ->where('dateopen <=', $enddate . ' 23:59:59')
+            ->whereIn('outletid', $this->data['allowedOutletIds'] ?: [-1]);
+        if ($this->data['outletPick'] !== null) {
+            $reportQuery->where('outletid', $this->data['outletPick']);
+        }
+        $dailyreports = $reportQuery->orderBy('dateopen', 'DESC')->orderBy('id', 'DESC')->findAll();
+        $selectedOutlet = $this->data['outletPick'] === null ? null : $OutletModel->find($this->data['outletPick']);
+        $outletname = $selectedOutlet['name'] ?? 'Semua Outlet';
+        $address = $selectedOutlet['address'] ?? 'Semua Outlet';
 
         $dailyreportdata    = [];
-        $count              = '0';
         foreach ($dailyreports as $dayrep) {
+            $dayOutlet = $OutletModel->find($dayrep['outletid']);
+            $period = $DailyReportModel->reportingPeriod($dayrep);
+            $rangeEnd = $period['end'];
+            $dailyreportdata[$dayrep['id']]['trxpayments'] = [];
+            $dailyreportdata[$dayrep['id']]['checkpoint'] = [];
             // Id
             $dailyreportdata[$dayrep['id']]['id']               = $dayrep['id'];
 
             // Outlet
-            $dailyreportdata[$dayrep['id']]['outlet']           = $outletname;
+            $dailyreportdata[$dayrep['id']]['outlet']           = $dayOutlet['name'] ?? '-';
 
             // Date
             $dailyreportdata[$dayrep['id']]['date']             = date('l, d M Y', strtotime($dayrep['dateopen']));
@@ -2908,11 +2948,11 @@ class export extends BaseController
             $dailyreportdata[$dayrep['id']]['dateopen']         = date('l, d M Y, H:i:s', strtotime($dayrep['dateopen']));
 
             // Transaction Data
-            $transactions       = $TransactionModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+            $transactions       = $TransactionModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->find();
             $totalproductsell   = [];
 
             // Date Closed
-            if ($dayrep['dateclose'] != '0000-00-00 00:00:00') {
+            if (!empty($dayrep['dateclose']) && $dayrep['dateclose'] !== '0000-00-00 00:00:00') {
                 $dailyreportdata[$dayrep['id']]['dateclose']    = date('l, d M Y, H:i:s', strtotime($dayrep['dateclose']));
 
                 // User Close Store
@@ -2967,7 +3007,7 @@ class export extends BaseController
                 }
 
                 // Checkpoint
-                $checkpoints  = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                $checkpoints  = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->orderBy('date', 'ASC')->orderBy('id', 'ASC')->findAll();
 
                 if (!empty($checkpoints)) {
                     foreach ($checkpoints as $checkpoint) {
@@ -2975,12 +3015,11 @@ class export extends BaseController
                         $checkpointcashier   = $UserModel->find($checkpoint['userid']);
 
                         // Checkpoint Data
-                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier->firstname.' '.$checkpointcashier->lastname;
+                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier ? $checkpointcashier->firstname . ' ' . $checkpointcashier->lastname : '-';
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['date']    = $checkpoint['date'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = $checkpoint['cash'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = $checkpoint['noncash'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = $checkpoint['diff'];
-                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['type']    = $count++;
                     }
                 } else {
                     $checkpointcashier   = [];
@@ -3007,7 +3046,7 @@ class export extends BaseController
 
                 // Checkpoint
                 $datenow        = date('Y-m-d H:i:s');
-                $checkpoints    = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where('date <=', $datenow)->where('outletid', $this->data['outletPick'])->find();
+                $checkpoints    = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->orderBy('date', 'ASC')->orderBy('id', 'ASC')->findAll();
 
                 if (!empty($checkpoints)) {
                     foreach ($checkpoints as $checkpoint) {
@@ -3016,12 +3055,11 @@ class export extends BaseController
 
                         // Checkpoint Data
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['id']      = $checkpoint['id'];
-                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier->firstname.' '.$checkpointcashier->lastname;
+                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier ? $checkpointcashier->firstname . ' ' . $checkpointcashier->lastname : '-';
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['date']    = $checkpoint['date'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = $checkpoint['cash'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = $checkpoint['noncash'];
                         $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = $checkpoint['diff'];
-                        $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['type']    = $count++;
                     }
                 } else {
                     $checkpointcashier   = [];
@@ -3046,8 +3084,8 @@ class export extends BaseController
             $dailyreportdata[$dayrep['id']]['totalproductsell'] = array_sum($totalproductsell);
 
             // Cash Flow
-            $trxothers  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->notLike('description', 'Debt')->notLike('description', 'Top Up')->find();
-            $debtins    = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->Like('description', 'Debt')->find();
+            $trxothers  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->notLike('description', 'Debt')->notLike('description', 'Top Up')->find();
+            $debtins    = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->Like('description', 'Debt')->find();
 
             if (!empty($trxothers)) {
                 foreach ($trxothers as $trxother) {
@@ -3079,7 +3117,7 @@ class export extends BaseController
                 }
             }
             else {
-                $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $rangeEnd)->where('outletid', $dayrep['outletid'])->find();
                 if (!empty($debtinst)) {
                     foreach ($debtinst as $debtinstall) {
                         // Debt Installment Data
@@ -3117,19 +3155,19 @@ class export extends BaseController
         echo '<table>';
             echo '<thead>';
                 echo '<tr>';
-                    echo '<th colspan="17" style="align-text:center;">Laporan Harian</th>';
+                    echo '<th colspan="20" style="align-text:center;">Laporan Harian</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="17" style="align-text:center;">' . $outletname . '</th>';
+                    echo '<th colspan="20" style="align-text:center;">' . $outletname . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="17" style="align-text:center;">' . $address . '</th>';
+                    echo '<th colspan="20" style="align-text:center;">' . $address . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="17" style="align-text:center;">' . date('d M Y', strtotime($startdate)) . ' - ' . date('d M Y', strtotime($enddate)) . '</th>';
+                    echo '<th colspan="20" style="align-text:center;">' . date('d M Y', strtotime($startdate)) . ' - ' . date('d M Y', strtotime($enddate)) . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="17" style="align-text:center;"></th>';
+                    echo '<th colspan="20" style="align-text:center;"></th>';
                 echo '</tr>';
                 echo '<tr>';
                     echo '<th rowspan="2">Tanggal</th>';
@@ -3164,10 +3202,10 @@ class export extends BaseController
             echo '</thead>';
             echo '<tbody>';
                 foreach ($dailyreportdata as $dayrep) {
-                    $totalcheckpoint    = count($dayrep['checkpoint']);
+                    $totalcheckpoint = max(1, count($dayrep['checkpoint']));
                     echo '<tr>';
                         // Date
-                        echo '<td rowspan="'.$totalcheckpoint.'" style="vertical-align:middle;">' . date('l, d M Y', strtotime($dayrep['date'])) . '</td>';
+                        echo '<td rowspan="'.$totalcheckpoint.'" style="vertical-align:middle;">' . date('l, d M Y', strtotime($dayrep['date'])) . ($this->data['outletPick'] === null ? '<br>' . esc($dayrep['outlet']) : '') . '</td>';
                         
                         // Cashflow
                         echo '<td rowspan="'.$totalcheckpoint.'" style="vertical-align:middle;" style="vertical-align:middle;">' . $dayrep['initialcash'] . '</td>';
@@ -3266,23 +3304,20 @@ class export extends BaseController
                         $totaldifference    = (Int)$dayrep['actualsummary'] - (Int)$systemreceivetotal;
                         echo '<td rowspan="'.$totalcheckpoint.'" style="vertical-align:middle;">' . $totaldifference . '</td>';
 
-                        // Checkpoint
-                        foreach ($dayrep['checkpoint'] as $checkpoint) {
-                            if ($checkpoint['type'] > '0') {
-                                echo '<tr>';
-                                    echo '<td style="vertical-align:middle;">' . date('H:i', strtotime($checkpoint['date'])) . '</td>';
-                                    echo '<td style="vertical-align:middle;">' . $checkpoint['cashier'] . '</td>';
-                                    echo '<td style="vertical-align:middle;">' . $checkpoint['cash'] . '</td>';
-                                    echo '<td style="vertical-align:middle;">' . $checkpoint['noncash'] . '</td>';
-                                    echo '<td style="vertical-align:middle;">' . $checkpoint['diff'] . '</td>';
-                                echo '</tr>';
-                            } else {
-                                echo '<td style="vertical-align:middle;">' . date('H:i', strtotime($checkpoint['date'])) . '</td>';
-                                echo '<td style="vertical-align:middle;">' . $checkpoint['cashier'] . '</td>';
-                                echo '<td style="vertical-align:middle;">' . $checkpoint['cash'] . '</td>';
-                                echo '<td style="vertical-align:middle;">' . $checkpoint['noncash'] . '</td>';
-                                echo '<td style="vertical-align:middle;">' . $checkpoint['diff'] . '</td>';
+                        // Each checkpoint occupies one complete row. Summary cells span those rows.
+                        $checkpoints = array_values($dayrep['checkpoint']);
+                        if (!$checkpoints) {
+                            echo '<td></td><td></td><td></td><td></td><td></td>';
+                        }
+                        foreach ($checkpoints as $index => $checkpoint) {
+                            if ($index > 0) {
+                                echo '</tr><tr>';
                             }
+                            echo '<td>' . date('H:i', strtotime($checkpoint['date'])) . '</td>';
+                            echo '<td>' . esc($checkpoint['cashier']) . '</td>';
+                            echo '<td>' . (float) ($checkpoint['cash'] ?? 0) . '</td>';
+                            echo '<td>' . (float) ($checkpoint['noncash'] ?? 0) . '</td>';
+                            echo '<td>' . (float) ($checkpoint['diff'] ?? 0) . '</td>';
                         }
                     echo '</tr>';
                 }
@@ -3311,7 +3346,7 @@ class export extends BaseController
         if ($this->data['outletPick'] === null) {
             $transaction    = $TransactionModel->where('date >=', date('Y-m-d 00:00:00'))->where('date <=', date('Y-m-d 23:59:59'))->find();
             $address        = "58vapehouse";
-            $outletname     = "All Outlets";
+            $outletname     = "Semua Outlet";
         } else {
             $transaction    = $TransactionModel->where('date >=', date('Y-m-d 00:00:00'))->where('date <=', date('Y-m-d 23:59:59'))->where('outletid', $this->data['outletPick'])->find();
             $outlets        = $OutletModel->find($this->data['outletPick']);
@@ -3485,7 +3520,7 @@ class export extends BaseController
 
         if ($this->data['outletPick'] === null) {
             $address        = "58vapehouse";
-            $outletnames    = "All Outlets";
+            $outletnames    = "Semua Outlet";
         } else {
             $outlets        = $OutletModel->find($this->data['outletPick']);
             $address        = $outlets['address'];
@@ -3502,6 +3537,7 @@ class export extends BaseController
             COALESCE(variant.sku, "") as sku,
             COALESCE(product.name, "") as prod_name,
             COALESCE(variant.name, "") as variant_name,
+            COALESCE(brand.name, "") as brand_name,
             purchasedetail.qty,
             purchasedetail.price
         ');
@@ -3510,6 +3546,7 @@ class export extends BaseController
         $builder->join('supplier', 'supplier.id = purchase.supplierid', 'left');
         $builder->join('variant', 'variant.id = purchasedetail.variantid', 'left');
         $builder->join('product', 'product.id = variant.productid', 'left');
+        $builder->join('brand', 'brand.id = product.brandid', 'left');
         $builder->where('purchase.status', '1');
         $builder->where('purchase.date >=', $startdate . ' 00:00:00');
         $builder->where('purchase.date <=', $enddate . ' 23:59:59');
@@ -3526,19 +3563,19 @@ class export extends BaseController
         echo '<table>';
             echo '<thead>';
                 echo '<tr>';
-                    echo '<th colspan="9" style="align-text:center;">Ringkasan Pembelian Barang</th>';
+                    echo '<th colspan="10" style="align-text:center;">Ringkasan Pembelian Barang</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="9" style="align-text:center;">' . $outletnames . '</th>';
+                    echo '<th colspan="10" style="align-text:center;">' . $outletnames . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="9" style="align-text:center;">' . $address . '</th>';
+                    echo '<th colspan="10" style="align-text:center;">' . $address . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="9" style="align-text:center;">' . $startdate. ' - ' . $enddate . '</th>';
+                    echo '<th colspan="10" style="align-text:center;">' . $startdate. ' - ' . $enddate . '</th>';
                 echo '</tr>';
                 echo '<tr>';
-                    echo '<th colspan="9" style="align-text:center;"></th>';
+                    echo '<th colspan="10" style="align-text:center;"></th>';
                 echo '</tr>';
                 echo '<tr>';
                     echo '<th>Tanggal</th>';
@@ -3546,6 +3583,7 @@ class export extends BaseController
                     echo '<th>Pemasok</th>';
                     echo '<th>SKU</th>';
                     echo '<th>Product</th>';
+                    echo '<th>Merek</th>';
                     echo '<th>Variant</th>';
                     echo '<th>Jumlah Barang</th>';
                     echo '<th>Harga Beli</th>';
@@ -3561,6 +3599,7 @@ class export extends BaseController
                         echo '<td>' . $row['supplier_name'] . '</td>';
                         echo '<td>' . $row['sku'] . '</td>';
                         echo '<td>' . $row['prod_name'] . '</td>';
+                        echo '<td>' . esc($row['brand_name']) . '</td>';
                         echo '<td>' . $row['variant_name'] . '</td>';
                         echo '<td>' . $row['qty'] . '</td>';
                         echo '<td>' . $row['price'] . '</td>';
@@ -3580,13 +3619,13 @@ class export extends BaseController
         // Populating Data
         if ($this->data['outletPick'] === null) {
             $inventory  = $InventoryModel->orderBy('id', 'DESC')->findAll();
-            $addres     = "All Outlets";
+            $addres     = "Semua Outlet";
             $outletname = "58vapehouse";
         } else {
             $inventory  = $InventoryModel->where('outletid', $this->data['outletPick'])->orderBy('id', 'DESC')->findAll();
             $outlet     = $OutletModel->find($this->data['outletPick']);
-            $addres     = $outlet['address'];
-            $outletname = $outlet['name'];
+            $addres     = $outlet['address'] ?? '';
+            $outletname = $outlet['name'] ?? 'Tidak ada akses outlet';
         }
 
         // Outlet Map
@@ -3599,13 +3638,13 @@ class export extends BaseController
         $totalvalue = 0;
 
         header("Content-type: application/vnd-ms-excel");
-        header("Content-Disposition: attachment; filename=Inventaris $outletname.xls");
+        header("Content-Disposition: attachment; filename=Inventaris Aset Toko $outletname.xls");
 
         // export
         echo '<table>';
             echo '<thead>';
                 echo '<tr>';
-                    echo '<th colspan="6" style="align-text:center;">Inventaris</th>';
+                    echo '<th colspan="6" style="align-text:center;">Inventaris Aset Toko</th>';
                 echo '</tr>';
                 echo '<tr>';
                     echo '<th colspan="6" style="align-text:center;">' . $outletname . '</th>';

@@ -123,7 +123,7 @@ $routes->group('outlet', ['filter'=>'login'], function($routes){
     $routes->post('create', 'Outlet::create', ['filter' => 'role:owner,supervisor']);
     $routes->post('update/(:num)', 'Outlet::update/$1', ['filter' => 'role:owner,supervisor']);
     $routes->get('delete/(:num)', 'Outlet::delete/$1', ['filter' => 'role:owner,supervisor']);
-    $routes->get('pick/(:num)', 'Home::outletses/$1', ['filter' => 'role:owner,supervisor,investor,logistik,operator']);
+    $routes->get('pick/(:num)', 'Home::outletses/$1', ['filter' => 'role:owner,supervisor,investor,logistik,operator,guests']);
 });
 
 // Product Routes
@@ -168,6 +168,7 @@ $routes->group('product', ['filter'=>'login'], function($routes){
 
 // Export
 $routes->group('export', ['filter'=>'login'], function($routes){
+    $routes->get('photoneeds', 'Export::photoneeds', ['filter' => 'role:owner,supervisor,logistik']);
     $routes->get('prod', 'Export::prod', ['filter' => 'role:owner,supervisor,logistik']);
     $routes->get('transaction', 'Export::transaction', ['filter' => 'role:owner,supervisor']);
     $routes->get('payment', 'Export::payment', ['filter' => 'role:owner,supervisor,investor']);
@@ -187,7 +188,7 @@ $routes->group('export', ['filter'=>'login'], function($routes){
     $routes->get('dayrep', 'Export::dayrep', ['filter' => 'role:owner,supervisor,investor']);
     $routes->get('dailysell', 'Export::dailysell', ['filter' => 'role:owner,supervisor,investor']);
     $routes->get('purchase', 'Export::purchase', ['filter' => 'role:owner,logistik']);
-    $routes->get('inventory', 'Export::inventory', ['filter' => 'role:owner']);
+    $routes->get('inventory', 'Export::inventory', ['filter' => 'role:owner,supervisor,investor,logistik,operator,guests']);
 });
 
 // Customer Routes
@@ -225,7 +226,7 @@ $routes->group('stock', ['filter'=>'login'], function($routes){
     $routes->get('printpur/(:num)', 'Stock::printpur/$1', ['filter' => 'role:owner,logistik']);
 
     // Inventory
-    $routes->get('inventory', 'Stock::indexinventory', ['filter' => 'role:owner']);
+    $routes->get('inventory', 'Stock::indexinventory', ['filter' => 'role:owner,supervisor,investor,logistik,operator,guests']);
     $routes->post('createinv', 'Stock::createinv', ['filter' => 'role:owner']);
     $routes->post('updateinv/(:num)', 'Stock::updateinv/$1', ['filter' => 'role:owner']);
     $routes->get('deleteinv/(:num)', 'Stock::deleteinv/$1', ['filter' => 'role:owner']);
@@ -429,6 +430,14 @@ $routes->group('stockmove', ['filter'=>'login'], function($routes){
     $routes->post('update/(:num)', 'StockMovement::update/$1', ['filter' => 'role:owner,supervisor,logistik,operator']);
     $routes->post('cancel/(:num)', 'StockMovement::cancel/$1', ['filter' => 'role:owner,supervisor,logistik,operator']);
     $routes->get('stockmovementprint/(:num)', 'StockMovement::print/$1', ['filter' => 'role:owner,supervisor,logistik,operator']);
+});
+
+// Standard stock: viewing follows the stock module; adjustments belong to owner/logistics.
+$routes->group('stockstandard', ['filter' => 'login'], function ($routes) {
+    $routes->get('', 'StockStandard::index', ['filter' => 'role:owner,supervisor,logistik,operator']);
+    $routes->get('items', 'StockStandard::items', ['filter' => 'role:owner,logistik']);
+    $routes->post('save', 'StockStandard::save', ['filter' => 'role:owner,logistik']);
+    $routes->get('export', 'StockStandard::export', ['filter' => 'role:owner,supervisor,logistik,operator']);
 });
 
 // Stock Adjustment

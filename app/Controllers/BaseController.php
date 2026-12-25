@@ -82,7 +82,7 @@ abstract class BaseController extends Controller
             $this->userId = null;
             $fullname = '';
             $this->user = null;
-            $outletUser = '';
+            $outletUser = [];
         }
         else {
             $this->userId = $auth->id();
@@ -94,7 +94,9 @@ abstract class BaseController extends Controller
             $role = $this->GroupModel->find($GroupUser['group_id']);
 
             // Get User Outlet Access
-            $outletUser = $this->OutletAccessModel->where('userid',$this->userId)->find();
+            $outletUser = array_map(static function ($id) {
+                return ['outletid' => (string) $id];
+            }, $this->OutletAccessModel->allowedIds($this->userId));
         }
 
         // Language check
@@ -109,6 +111,9 @@ abstract class BaseController extends Controller
 
         if (!empty($this->gconfig)) {
             $gconfig = $this->gconfig;
+            if (! empty($gconfig['logo']) && ! is_file(FCPATH.'img/'.$gconfig['logo'])) {
+                $gconfig['logo'] = 'logo.png';
+            }
         } else {
             $gconfig = [
                 'id'                => null,
@@ -123,7 +128,16 @@ abstract class BaseController extends Controller
         }
 
         // Determining outlet sessionn
+        $allOutlets = $this->OutletModel->findAll();
+        $allowedOutletIds = array_map('intval', array_column($outletUser, 'outletid'));
+        $canViewAllOutlets = count($allOutlets) > 0 && count($allowedOutletIds) === count($allOutlets);
         $outletSes = $session->get('outlet');
+        if ($auth->check() && (($outletSes !== null && !in_array((int) $outletSes, $allowedOutletIds, true))
+            || ($outletSes === null && !$canViewAllOutlets))) {
+            // A restricted account must never silently fall back to all outlets.
+            $outletSes = (string) ($allowedOutletIds[0] ?? -1);
+            $session->set('outlet', $outletSes);
+        }
         if ($outletSes != null) {
             $outletPick = $outletSes;
         } else {
@@ -140,8 +154,10 @@ abstract class BaseController extends Controller
             'authorize'     => service('authorization'),
             'account'       => $this->user,
             'fullname'      => $fullname,
-            'outlets'       => $this->OutletModel->findAll(),
+            'outlets'       => $allOutlets,
             'baseoutlets'   => $outletUser,
+            'allowedOutletIds' => $allowedOutletIds,
+            'canViewAllOutlets' => $canViewAllOutlets,
             'gconfig'       => $gconfig,
             'outletPick'    => $outletPick,
 		];

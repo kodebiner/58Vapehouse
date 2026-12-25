@@ -8,21 +8,21 @@
 <?= $this->section('main') ?>
 
 <!-- Page Heading -->
-<div class="tm-card-header uk-light">
-    <div uk-grid class="uk-flex-middle">
-        <div class="uk-width-1-2@m">
-            <h3 class="tm-h3"><?=lang('Global.inventoryList')?></h3>
+<div class="tm-card-header tm-actions-header uk-light">
+    <div uk-grid class="uk-flex-middle uk-flex-between uk-grid-small">
+        <div class="uk-width-expand@m">
+            <h3 class="tm-h3 uk-margin-remove"><?=lang('Global.inventoryList')?></h3>
         </div>
 
-        <div class="uk-width-1-2@m uk-text-right@m">
-            <?php if ($this->data['outletPick'] != null) { ?>
+        <div class="uk-width-auto@m uk-width-1-1 tm-header-actions">
+            <?php if (in_groups('owner') && in_array((int) $outletPick, $allowedOutletIds, true)) { ?>
                 <!-- Button Trigger Modal Add -->
                 <button type="button" class="uk-button uk-button-primary uk-preserve-color" uk-toggle="target: #tambahdata"><?=lang('Global.addInventory')?></button>
                 <!-- End Of Button Trigger Modal Add -->
             <?php } ?>
 
             <!-- Button Export -->
-            <a type="button" class="uk-button uk-button-success uk-preserve-color uk-margin-right-remove" target="_blank" href="export/inventory"><?=lang('Global.export')?></a>
+            <a class="uk-button uk-button-success uk-preserve-color" target="_blank" href="export/inventory"><?=lang('Global.export')?></a>
             <!-- End Of Button Export -->
         </div>
     </div>
@@ -31,6 +31,7 @@
 
 <?= view('Views/Auth/_message_block') ?>
 
+<?php if (in_groups('owner')) : ?>
 <!-- Modal Add -->
 <div uk-modal class="uk-flex-top" id="tambahdata">
     <div class="uk-modal-dialog uk-margin-auto-vertical">
@@ -99,6 +100,7 @@
 </div>
 <!-- End Of Modal Add -->
 
+<?php endif; ?>
 <!-- Table Of Content -->
 <div class="uk-overflow-auto uk-margin">
     <table class="uk-table uk-table-justify uk-table-middle uk-table-divider uk-light" id="example" style="width:100%">
@@ -109,7 +111,7 @@
                 <th class="uk-text-center uk-width-small"><?=lang('Global.outlet')?></th>
                 <th class="uk-text-center uk-width-small"><?=lang('Global.quantity')?></th>
                 <th class="uk-text-center uk-width-small"><?=lang('Global.inventoryPrice')?></th>
-                <th class="uk-text-center uk-width-small"><?=lang('Global.action')?></th>
+                <?php if (in_groups('owner')) : ?><th class="uk-text-center uk-width-small"><?=lang('Global.action')?></th><?php endif; ?>
             </tr>
         </thead>
         <tbody>
@@ -127,6 +129,7 @@
                     </td>
                     <td class="uk-text-center uk-width-small"><?= $inv['qty']; ?></td>
                     <td class="uk-text-center uk-width-small">Rp <?= number_format((int)($inv['price'] ?? 0), 0, ',', '.'); ?></td>
+                    <?php if (in_groups('owner')) : ?>
                     <td class="uk-child-width-auto uk-flex-center uk-grid-row-small uk-grid-column-small" uk-grid>
                         <!-- Button Trigger Modal Edit -->
                         <div>
@@ -140,6 +143,7 @@
                         </div>
                         <!-- End Of Button Delete -->
                     </td>
+                    <?php endif; ?>
                 </tr>
             <?php endforeach; ?>
         </tbody>
@@ -147,6 +151,7 @@
 </div>
 <!-- End Of Table Content -->
 
+<?php if (in_groups('owner')) : ?>
 <!-- Modal Edit -->
 <?php foreach ($inventory as $inv) : ?>
     <div uk-modal class="uk-flex-top" id="editdata<?= $inv['id'] ?>">
@@ -213,6 +218,7 @@
     </div>
 <?php endforeach; ?>
 <!-- End Of Modal Edit -->
+<?php endif; ?>
 
 <!-- Search Engine Script -->
 <script>

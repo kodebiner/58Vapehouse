@@ -84,6 +84,11 @@ class User extends BaseController
         
         // Defining input
         $input = $this->request->getPost();
+        try {
+            $outletIds = $OutletAccessModel->validateIds($input['outlet'] ?? []);
+        } catch (\InvalidArgumentException $error) {
+            return redirect()->back()->withInput()->with('errors', ['outlet' => $error->getMessage()]);
+        }
     
 
         // Validation basic form
@@ -127,15 +132,7 @@ class User extends BaseController
         // Adding new user to group
         $authorize->addUserToGroup($userId, $input['role']);
 
-        // OutAccess
-        foreach ($input['outlet'] as $out){
-            $outAccess = [
-                'userid' => $userId,
-                'outletid' => $out,
-            ];
-            $OutletAccessModel->save($outAccess);
-           
-        }
+        $OutletAccessModel->replaceForUser($userId, $outletIds);
 
         // Return back to index
         return redirect()->to('user');
@@ -156,6 +153,11 @@ class User extends BaseController
         
         // Defining input
         $input = $this->request->getPost();
+        try {
+            $outletIds = $OutletAccessModel->validateIds($input['outlet'] ?? []);
+        } catch (\InvalidArgumentException $error) {
+            return redirect()->back()->withInput()->with('errors', ['outlet' => $error->getMessage()]);
+        }
         $rules = [];
 
         // Finding user
@@ -245,68 +247,8 @@ class User extends BaseController
         // Adding to group
         $authorize->addUserToGroup($id, $input['role']);
 
-        // Deleting Old Outlet Access
-        $oldAcc = $OutletAccessModel->where('userid',$id)->find();
-        if (!empty($oldAcc)) {
-            foreach ($oldAcc as $acc ){
-                if (!empty($input['outlet'])) {
-                    foreach ($input['outlet'] as $newAcc){
-                        if ($acc['outletid'] != $newAcc){
-                            $oldOut = $acc['outletid'];
-                            $data = [
-                                'id'        => $acc['id'],
-                                'outletid'  => $oldOut,
-                                'userid'    => $id,
-                            ];
-                            $OutletAccessModel->delete($data);
-                        }
+        $OutletAccessModel->replaceForUser($id, $outletIds);
 
-                        $outAccess = [
-                            'userid' => $id,
-                            'outletid' => $newAcc,
-                        ];
-                        $OutletAccessModel->save($outAccess);
-                    }
-                } else {
-                    $data = [
-                        'id'        => $acc['id'],
-                        'outletid'  => $acc['outletid'],
-                        'userid'    => $id,
-                    ];
-                    $OutletAccessModel->delete($data);
-                }
-            }
-        } else {
-            foreach ($input['outlet'] as $out){
-                $outAccess = [
-                    'userid' => $id,
-                    'outletid' => $out,
-                ];
-                $OutletAccessModel->save($outAccess);
-            }
-        }
-
-        // foreach ($oldAcc as $acc ){
-        //     foreach ($input['outlet'] as $newAcc){
-        //         if ($acc['outletid'] != $newAcc){
-        //             $oldOut = $acc['outletid'];
-        //             $data = [
-        //                 'id'        => $acc['id'],
-        //                 'outletid'  => $oldOut,
-        //                 'userid'    => $id,
-        //             ];
-        //             $OutletAccessModel->delete($data);
-        //         }
-        //     }
-        // }
-        // foreach ($input['outlet'] as $out){
-        //     $outAccess = [
-        //         'userid' => $id,
-        //         'outletid' => $out,
-        //     ];
-        //     $OutletAccessModel->save($outAccess);
-        // }
-        
         // Redirect to user management
         return redirect()->back()->with('message', lang('Global.saved'));
 

@@ -324,6 +324,7 @@ class DailyReport extends BaseController
             // }
 
             foreach ($dailyreports as $dayrep) {
+                $period = $DailyReportModel->reportingPeriod($dayrep);
                 // Id
                 $dailyreportdata[$dayrep['id']]['id']               = $dayrep['id'];
 
@@ -338,7 +339,7 @@ class DailyReport extends BaseController
                 $dailyreportdata[$dayrep['id']]['dateopen']         = date('l, d M Y, H:i:s', strtotime($dayrep['dateopen']));
 
                 // Transaction Data
-                $transactions       = $TransactionModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                $transactions       = $TransactionModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->find();
                 $totalproductsell   = [];
 
                 // Date Closed
@@ -445,7 +446,7 @@ class DailyReport extends BaseController
                     }
 
                     // Checkpoint
-                    $checkpoints  = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                    $checkpoints  = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->orderBy('date', 'ASC')->orderBy('id', 'ASC')->findAll();
 
                     if (!empty($checkpoints)) {
                         foreach ($checkpoints as $checkpoint) {
@@ -456,9 +457,9 @@ class DailyReport extends BaseController
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['id']      = $checkpoint['id'];
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier->firstname.' '.$checkpointcashier->lastname;
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['date']    = $checkpoint['date'];
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = 'Rp '.number_format($checkpoint['cash'], 0, ',', '.');
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = 'Rp '.number_format($checkpoint['noncash'], 0, ',', '.');
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = 'Rp '.number_format($checkpoint['diff'], 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = 'Rp '.number_format((float) ($checkpoint['cash'] ?? 0), 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = 'Rp '.number_format((float) ($checkpoint['noncash'] ?? 0), 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = 'Rp '.number_format((float) ($checkpoint['diff'] ?? 0), 0, ',', '.');
                         }
                     } else {
                         $checkpointcashier   = [];
@@ -492,7 +493,7 @@ class DailyReport extends BaseController
 
                     // Checkpoint
                     $datenow        = date('Y-m-d H:i:s');
-                    $checkpoints    = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where('date <=', $datenow)->where('outletid', $this->data['outletPick'])->find();
+                    $checkpoints    = $CheckpointModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->orderBy('date', 'ASC')->orderBy('id', 'ASC')->findAll();
 
                     if (!empty($checkpoints)) {
                         foreach ($checkpoints as $checkpoint) {
@@ -503,9 +504,9 @@ class DailyReport extends BaseController
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['id']      = $checkpoint['id'];
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cashier'] = $checkpointcashier->firstname.' '.$checkpointcashier->lastname;
                             $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['date']    = $checkpoint['date'];
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = 'Rp '.number_format($checkpoint['cash'], 0, ',', '.');
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = 'Rp '.number_format($checkpoint['noncash'], 0, ',', '.');
-                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = 'Rp '.number_format($checkpoint['diff'], 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['cash']    = 'Rp '.number_format((float) ($checkpoint['cash'] ?? 0), 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['noncash'] = 'Rp '.number_format((float) ($checkpoint['noncash'] ?? 0), 0, ',', '.');
+                            $dailyreportdata[$dayrep['id']]['checkpoint'][$checkpoint['id']]['diff']    = 'Rp '.number_format((float) ($checkpoint['diff'] ?? 0), 0, ',', '.');
                         }
                     } else {
                         $checkpointcashier   = [];
@@ -530,9 +531,9 @@ class DailyReport extends BaseController
                 $dailyreportdata[$dayrep['id']]['totalproductsell'] = array_sum($totalproductsell);
 
                 // Cash Flow
-                $trxothers  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->notLike('description', 'Debt')->notLike('description', 'Top Up')->find();
-                // $topups     = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->Like('description', 'Top Up')->find();
-                // $withdraws  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->Like('description', 'Cash Withdraw')->find();
+                $trxothers  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->notLike('description', 'Debt')->notLike('description', 'Top Up')->find();
+                // $topups     = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->Like('description', 'Top Up')->find();
+                // $withdraws  = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->Like('description', 'Cash Withdraw')->find();
 
                 if (!empty($trxothers)) {
                     foreach ($trxothers as $trxother) {
@@ -553,7 +554,7 @@ class DailyReport extends BaseController
                 }
 
                 // Debt Installment
-                $debtins    = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->Like('description', 'Debt')->find();
+                $debtins    = $TrxotherModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->Like('description', 'Debt')->find();
                 // $debtins    = $DebtInsModel->where('transactionid', $trx['id'])->where('outletid', $this->data['outletPick'])->find();
                 if (!empty($debtins)) {
                     foreach ($debtins as $debtin) {
@@ -581,7 +582,7 @@ class DailyReport extends BaseController
                     }
                 }
                 else {
-                    $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                    $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->find();
                     if (!empty($debtinst)) {
                         foreach ($debtinst as $debtinstall) {
                             // User Cashier
@@ -613,7 +614,7 @@ class DailyReport extends BaseController
                 }
 
                 // // Debt Installment
-                // $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where('date <=', $dayrep['dateclose'])->where('outletid', $this->data['outletPick'])->find();
+                // $debtinst    = $DebtInsModel->where('date >=', $dayrep['dateopen'])->where($period['operator'], $period['end'])->where('outletid', $this->data['outletPick'])->find();
                 // if (!empty($debtinst)) {
                 //     foreach ($debtinst as $debtin) {
                 //         // User Cashier

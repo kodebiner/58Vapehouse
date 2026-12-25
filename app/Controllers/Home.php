@@ -616,6 +616,11 @@ class Home extends BaseController
     {
         $session = \Config\Services::session();
 
+        if (((string) $id === '0' && !$this->data['canViewAllOutlets'])
+            || ((string) $id !== '0' && !in_array((int) $id, $this->data['allowedOutletIds'], true))) {
+            return $this->response->setStatusCode(403)->setBody('Anda tidak memiliki akses outlet ini.');
+        }
+
         if ($id === '0') {
             $session->remove('outlet');
         } else {

@@ -26,21 +26,21 @@
 </script>
 
 <!-- Page Heading -->
-<div class="tm-card-header uk-light">
-    <div uk-grid class="uk-child-width-1-uk-flex-middle">
-        <div class="uk-width-1-2@m">
-            <h3 class="tm-h3"><?=lang('Global.purchaseList')?></h3>
+<div class="tm-card-header tm-actions-header uk-light">
+    <div uk-grid class="uk-flex-middle uk-flex-between uk-grid-small">
+        <div class="uk-width-expand@m">
+            <h3 class="tm-h3 uk-margin-remove"><?=lang('Global.purchaseList')?></h3>
         </div>
 
         <?php if ($outletPick != null) { ?>
             <!-- Button Trigger Modal Add -->
-            <div class="uk-width-1-2@m uk-text-right@m">
-                <button type="button" class="uk-button uk-button-primary uk-preserve-color uk-margin@s" uk-toggle="target: #tambahdata"><?=lang('Global.addPurchase')?></button>
-                <a href="<?= base_url('export/purchase') ?>?daterange=<?=date('Y-m-d', $startdate)?>+-+<?=date('Y-m-d', $enddate)?>" class="uk-button uk-button-success uk-preserve-color uk-margin@s" target="_blank"><?=lang('Global.export')?></a>
+            <div class="uk-width-auto@m uk-width-1-1 tm-header-actions">
+                <button type="button" class="uk-button uk-button-primary uk-preserve-color" uk-toggle="target: #tambahdata"><?=lang('Global.addPurchase')?></button>
+                <a href="<?= base_url('export/purchase') ?>?daterange=<?=date('Y-m-d', $startdate)?>+-+<?=date('Y-m-d', $enddate)?>" class="uk-button uk-button-success uk-preserve-color" target="_blank"><?=lang('Global.export')?></a>
             </div>
             <!-- Button Trigger Modal Add End -->
         <?php } else { ?>
-            <div class="uk-width-1-2@m uk-text-right@m">
+            <div class="uk-width-auto@m uk-width-1-1 tm-header-actions">
                 <a href="<?= base_url('export/purchase') ?>?daterange=<?=date('Y-m-d', $startdate)?>+-+<?=date('Y-m-d', $enddate)?>" class="uk-button uk-button-success uk-preserve-color" target="_blank"><?=lang('Global.export')?></a>
             </div>
         <?php } ?>

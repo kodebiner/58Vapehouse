@@ -775,6 +775,9 @@ class Stock extends BaseController
 
     public function createinv()
     {
+        if (!in_groups('owner')) {
+            return $this->response->setStatusCode(403)->setBody('Pengelolaan aset hanya untuk owner.');
+        }
         // Calling Models
         $InventoryModel  = new InventoryModel;
 
@@ -796,6 +799,9 @@ class Stock extends BaseController
 
     public function updateinv($id) 
     {
+        if (!in_groups('owner')) {
+            return $this->response->setStatusCode(403)->setBody('Pengelolaan aset hanya untuk owner.');
+        }
         // calling Model
         $InventoryModel  = new InventoryModel;
 
@@ -817,6 +823,9 @@ class Stock extends BaseController
 
     public function deleteinv($id)
     {
+        if (!in_groups('owner')) {
+            return $this->response->setStatusCode(403)->setBody('Pengelolaan aset hanya untuk owner.');
+        }
         // Calling Model
         $InventoryModel  = new InventoryModel();
 

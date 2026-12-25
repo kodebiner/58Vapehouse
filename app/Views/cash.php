@@ -351,13 +351,13 @@
 
                             <div class="uk-form-controls uk-margin">
                                 <label class="uk-h6 uk-margin-small-left uk-text-muted"><?= lang('Global.cashreceived') ?></label>
-                                <input type="number" class="uk-input cash" style="border-radius: 5px;" id="actualcash" name="actualcash" placeholder="<?= lang('Global.cashreceived') ?>" required />
+                                <input type="number" class="uk-input cash" style="border-radius: 5px;" id="actualcash" min="0" step="1" name="actualcash" placeholder="<?= lang('Global.cashreceived') ?>" required />
                                 <label class="uk-h6 uk-margin-small-left uk-text-muted"><?= lang('Global.includeinitcash') ?></label>
                             </div>
 
                             <div class="uk-form-controls uk-margin">
                                 <label class="uk-h6 uk-margin-small-left uk-text-muted"><?= lang('Global.noncashreceived') ?></label>
-                                <input type="number" class="uk-input noncash" style="border-radius: 5px;" id="actualnoncash" name="actualnoncash" placeholder="<?= lang('Global.noncashreceived') ?>" required />
+                                <input type="number" class="uk-input noncash" style="border-radius: 5px;" id="actualnoncash" min="0" step="1" name="actualnoncash" placeholder="<?= lang('Global.noncashreceived') ?>" required />
                             </div>
 
                             <div class="uk-margin" uk-grid>
@@ -423,78 +423,24 @@
             }
         }
 
-        // Checkpoint AJAX Function
+        // Render saved values only after the server accepts the checkpoint.
         $('#checkpointButton').click(function() {
-            var actualCash          = $('#actualcash').val();
-            var actualNonCash       = $('#actualnoncash').val();
-            var actualCashInt       = parseInt(actualCash) || 0;
-            var actualNonCashInt    = parseInt(actualNonCash) || 0;
-            var diff                = actualCashInt + actualNonCashInt - <?= (int)$totalvalue + (int)$totaldebtinstallment + (int)$totalcashflow ?>;
-            var finalDiff           = diff < 0 ? '-' + Math.abs(diff) : diff.toString();
-            
+            if (!cash.reportValidity() || !noncash.reportValidity()) return;
+            const button = $(this);
+            if (button.prop('disabled')) return;
+            button.prop('disabled', true);
+            const data = $('#checkpointForm').serializeArray();
+            data.push({name: 'actualcash', value: cash.value});
+            data.push({name: 'actualnoncash', value: noncash.value});
+            data.push({name: 'diff', value: String(Number(cash.value) + Number(noncash.value) - <?= (int)$totalvalue + (int)$totaldebtinstallment + (int)$totalcashflow ?>)});
             $.ajax({
-                url: 'dayrep/checkpoint',
-                method: 'POST',
-                data: {
-                    actualcash: actualCash,
-                    actualnoncash: actualNonCash,
-                    diff: finalDiff,
-                },
-                success: function(response) {
-                    alert('Checkpoint berhasil dengan data: ' + response);
-                    
-                    $('#actualcash').val('');
-                    $('#actualnoncash').val('');
-                },
-                error: function(xhr, status, error) {
-                    alert('Terjadi kesalahan saat pengiriman data: ' + error);
+                url: 'dayrep/checkpoint', method: 'POST', data: data, dataType: 'json',
+                success: function() { window.location.reload(); },
+                error: function(xhr) {
+                    alert(xhr.responseJSON?.message || 'Checkpoint gagal disimpan. Silakan coba lagi.');
+                    button.prop('disabled', false);
                 }
             });
-            
-            // Creating New Checkpoint Grid
-            var datecheckpoints     = "<?= date('Y-m-d') ?>";
-            var cpdate              = datecheckpoints.split( /[- :]/ );
-            cpdate[1]--;
-            var cpdates             = new Date( ...cpdate );
-            var publishyearcpdates  = cpdates.getFullYear();
-            var publishmonthcpdates = cpdates.getMonth();
-            var publishdatecpdates  = cpdates.getDate();
-            
-            switch(publishmonthcpdates) {
-                case 0: publishmonthcpdates   = "Januari"; break;
-                case 1: publishmonthcpdates   = "Februari"; break;
-                case 2: publishmonthcpdates   = "Maret"; break;
-                case 3: publishmonthcpdates   = "April"; break;
-                case 4: publishmonthcpdates   = "Mei"; break;
-                case 5: publishmonthcpdates   = "Juni"; break;
-                case 6: publishmonthcpdates   = "Juli"; break;
-                case 7: publishmonthcpdates   = "Agustus"; break;
-                case 8: publishmonthcpdates   = "September"; break;
-                case 9: publishmonthcpdates   = "Oktober"; break;
-                case 10: publishmonthcpdates  = "November"; break;
-                case 11: publishmonthcpdates  = "Desember"; break;
-            }
-
-            var dividercheckpoint = document.getElementById('dividercheckpoint');
-            dividercheckpoint.removeAttribute('hidden', '');
-            
-            var datecp = document.getElementById('datecp');
-            datecp.innerHTML = publishdatecpdates + " " + publishmonthcpdates + " " + publishyearcpdates;
-            
-            var timecp = document.getElementById('timecp');
-            timecp.innerHTML = '<?= date('H:i') ?>';
-            
-            var cashiercp = document.getElementById('cashiercp');
-            cashiercp.innerHTML = '<?= $fullname ?>';
-            
-            var cashcp = document.getElementById('cashcp');
-            cashcp.innerHTML = 'Rp '+actualCash.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-            
-            var noncashcp = document.getElementById('noncashcp');
-            noncashcp.innerHTML = 'Rp '+actualNonCash.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-            
-            var diffcp = document.getElementById('diffcp');
-            diffcp.innerHTML = 'Rp '+diff.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
         });
     </script>
 <?php } ?>

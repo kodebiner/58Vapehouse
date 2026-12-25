@@ -12175,3 +12175,37 @@ input:checked + .slider:before {
     border-color: #32d296;
     color: #32d296;
 }
+
+/* Keep page actions aligned as buttons are added and the viewport narrows. */
+.tm-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.tm-header-actions > .uk-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    max-width: 100%;
+    margin: 0;
+    padding: 8px 18px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 960px) {
+    .tm-header-actions { justify-content: flex-end; }
+}
+
+@media (max-width: 959px) {
+    .tm-header-actions > .uk-button { flex: 1 1 100%; }
+}
+
+@media (max-width: 639px) {
+    .tm-actions-header { padding-inline: 0; }
+    .tm-header-actions > .uk-button { padding-inline: 8px; }
+}

@@ -28,7 +28,7 @@
                 <th style="border:1px solid black">Nama</th>
                 <th style="border:1px solid black">Kategori</th>
                 <th style="border:1px solid black">Stok</th>
-                <th style="border:1px solid black">Umur Produk</th>
+                <th style="border:1px solid black">Umur Pergerakan</th>
                 <th style="border:1px solid black">Selisih</th>
                 <th style="border:1px solid black">Selisih POS</th>
             </tr>

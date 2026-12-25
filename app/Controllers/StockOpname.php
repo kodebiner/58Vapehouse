@@ -61,7 +61,7 @@ class StockOpname extends BaseController
                 if (!empty($outlet)) {
                     $outletName = $outlet['name'];
                 } else {
-                    $outletName = 'All Outlets';
+                    $outletName = 'Semua Outlet';
                 }
 
                 $stockopnamedata[$stockopname['id']]['id']              = $stockopname['id'];
@@ -105,7 +105,7 @@ class StockOpname extends BaseController
         if ($this->data['outletPick'] === null) {
             $stocks     = $StockModel->where('qty !=', '0')->find();
             // $outletcode = 'AOT';
-            $outletname = 'All Outlets';
+            $outletname = 'Semua Outlet';
         } else {
             $stocks     = $StockModel->where('qty !=', '0')->where('outletid', $this->data['outletPick'])->find();
             $outlets    = $OutletModel->find($this->data['outletPick']);

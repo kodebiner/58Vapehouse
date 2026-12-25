@@ -341,9 +341,9 @@ class Trxother extends BaseController
                     $dailyreportdata['checkpoint'][$checkpoint['id']]['id']         = $checkpoint['id'];
                     $dailyreportdata['checkpoint'][$checkpoint['id']]['cashier']    = $checkpointcashier->firstname.' '.$checkpointcashier->lastname;
                     $dailyreportdata['checkpoint'][$checkpoint['id']]['date']       = $checkpoint['date'];
-                    $dailyreportdata['checkpoint'][$checkpoint['id']]['cash']       = 'Rp '.number_format($checkpoint['cash'], 0, ',', '.');
-                    $dailyreportdata['checkpoint'][$checkpoint['id']]['noncash']    = 'Rp '.number_format($checkpoint['noncash'], 0, ',', '.');
-                    $dailyreportdata['checkpoint'][$checkpoint['id']]['diff']       = 'Rp '.number_format($checkpoint['diff'], 0, ',', '.');
+                    $dailyreportdata['checkpoint'][$checkpoint['id']]['cash']       = 'Rp '.number_format((float) ($checkpoint['cash'] ?? 0), 0, ',', '.');
+                    $dailyreportdata['checkpoint'][$checkpoint['id']]['noncash']    = 'Rp '.number_format((float) ($checkpoint['noncash'] ?? 0), 0, ',', '.');
+                    $dailyreportdata['checkpoint'][$checkpoint['id']]['diff']       = 'Rp '.number_format((float) ($checkpoint['diff'] ?? 0), 0, ',', '.');
                 }
             } else {
                 $checkpointcashier   = [];
@@ -456,23 +456,37 @@ class Trxother extends BaseController
 
     public function checkpoint()
     {
-        // Calling Model
-        $CheckpointModel    = new CheckpointModel();
-
-        // Initialize
-        $input              = $this->request->getPost();
-
-        $data = [
-            'userid'        => $this->data['uid'],
-            'outletid'      => $this->data['outletPick'],
-            'cash'          => $input['actualcash'],
-            'noncash'       => $input['actualnoncash'],
-            'diff'          => $input['diff'],
-            'date'          => date_format(date_create(), 'Y-m-d H:i:s'),
-        ];
-
-        $CheckpointModel->insert($data);
-        die(json_encode(array($input)));
+        if (!in_groups(['owner', 'supervisor', 'logistik', 'operator', 'investor'])) {
+            return $this->response->setStatusCode(403)->setJSON(['message' => 'Akses ditolak.']);
+        }
+        if (!$this->validate([
+            'actualcash' => 'required|is_natural',
+            'actualnoncash' => 'required|is_natural',
+            'diff' => 'required|integer',
+        ])) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'message' => 'Tunai dan nontunai wajib diisi dengan angka nol atau lebih.',
+                'errors' => $this->validator->getErrors(),
+            ]);
+        }
+        $store = $this->checkStoreOpen();
+        if (!$store['status']) {
+            return $this->response->setStatusCode(422)->setJSON(['message' => $store['message']]);
+        }
+        $input = $this->request->getPost();
+        $model = new CheckpointModel();
+        $id = $model->insert([
+            'userid' => $this->data['uid'],
+            'outletid' => $this->data['outletPick'],
+            'cash' => (string) (int) $input['actualcash'],
+            'noncash' => (string) (int) $input['actualnoncash'],
+            'diff' => (string) (int) $input['diff'],
+            'date' => date('Y-m-d H:i:s'),
+        ]);
+        if (!$id) {
+            return $this->response->setStatusCode(500)->setJSON(['message' => 'Checkpoint gagal disimpan.']);
+        }
+        return $this->response->setJSON(['message' => 'Checkpoint berhasil disimpan.', 'id' => $id]);
     }
 
     public function create()

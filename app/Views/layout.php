@@ -125,11 +125,12 @@
                         <?php if ($ismobile === false) { ?>
                             <div class="uk-navbar-item uk-flex uk-flex-middle uk-inline">
                                 <?php
+                                $viewOutlet = lang('Global.chooseoutlet');
                                 if ($outletPick === null)  {
                                     $viewOutlet = lang('Global.allOutlets');
                                 } else {
                                     foreach ($outlets as $outlet) {
-                                        if ($outletPick === $outlet['id']) {
+                                        if ((string) $outletPick === (string) $outlet['id']) {
                                             $viewOutlet = $outlet['name'];
                                         }
                                     }
@@ -139,9 +140,7 @@
                                 <div class="uk-width-large tm-outlet-dropdown" uk-dropdown="mode: click;">
                                     <ul class="uk-list">
                                         <?php
-                                        $accesscount = count($baseoutlets);
-                                        $outletcount = count($outlets);
-                                        if ($accesscount === $outletcount) {
+                                        if ($canViewAllOutlets) {
                                             if ($outletPick === null) {
                                                 echo '<li class="uk-h4 tm-h4"><span uk-icon="triangle-right"></span> '.lang('Global.allOutlets').'</li>';
                                             } else {
@@ -151,7 +150,7 @@
                                         foreach ($outlets as $outlet) {
                                             foreach ($baseoutlets as $access) {
                                                 if ($access['outletid'] === $outlet['id']) {
-                                                    if ($outletPick === $outlet['id']) {
+                                                    if ((string) $outletPick === (string) $outlet['id']) {
                                                         echo '<li class="uk-h4 tm-h4"><span uk-icon="triangle-right"></span> '.$outlet['name'].'</li>';
                                                     } else {
                                                         echo '<li class="uk-h4 tm-h4"><a href="outlet/pick/'.$outlet['id'].'" class="uk-link-reset">'.$outlet['name'].'</a></li>';
@@ -213,11 +212,12 @@
             <div class="uk-container uk-container-expand">
                 <div class="uk-navbar-item uk-flex uk-flex-middle uk-inline">
                     <?php
+                        $viewOutlet = lang('Global.chooseoutlet');
                         if ($outletPick === null)  {
                             $viewOutlet = lang('Global.allOutlets');
                         } else {
                             foreach ($outlets as $outlet) {
-                                if ($outletPick === $outlet['id']) {
+                                if ((string) $outletPick === (string) $outlet['id']) {
                                     $viewOutlet = $outlet['name'];
                                 }
                             }
@@ -227,9 +227,7 @@
                     <div class="uk-width-large tm-outlet-dropdown" uk-dropdown="mode: click;">
                         <ul class="uk-list">
                         <?php
-                            $accesscount = count($baseoutlets);
-                            $outletcount = count($outlets);
-                            if ($accesscount === $outletcount) {
+                            if ($canViewAllOutlets) {
                                 if ($outletPick === null) {
                                     echo '<li class="uk-h4 tm-h4"><span uk-icon="triangle-right"></span> '.lang('Global.allOutlets').'</li>';
                                 } else {
@@ -239,7 +237,7 @@
                             foreach ($outlets as $outlet) {
                                 foreach ($baseoutlets as $access) {
                                     if ($access['outletid'] === $outlet['id']) {
-                                        if ($outletPick === $outlet['id']) {
+                                        if ((string) $outletPick === (string) $outlet['id']) {
                                             echo '<li class="uk-h4 tm-h4"><span uk-icon="triangle-right"></span> '.$outlet['name'].'</li>';
                                         } else {
                                             echo '<li class="uk-h4 tm-h4"><a href="outlet/pick/'.$outlet['id'].'" class="uk-link-reset">'.$outlet['name'].'</a></li>';
@@ -477,46 +475,7 @@
                                     <a class="tm-h3" href="<?= base_url('user') ?>"><img src="img/layout/pegawai.svg" uk-svg><?=lang('Global.employee');?></a>
                                 </li>
                             <?php endif ?>
-                            <?php if (!in_groups('investor')) : ?>
-                                <!-- <li class="tm-main-navbar uk-parent </?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?></?=($uri->getSegment(1)==='stockmove')?'uk-active':''?></?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='stockcycle')?'uk-active':''?>"> -->
-                                <li class="tm-main-navbar uk-parent <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?><?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?><?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?><?=($uri->getSegment(1)==='stockmove')?'uk-active':''?><?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?><?=($uri->getSegment(1)==='stockopname')?'uk-active':''?>">
-                                    <a class="tm-h3" href=""><img src="img/layout/inventori.svg" uk-svg><?=lang('Global.inventory');?><span uk-nav-parent-icon></span></a>
-                                    <ul class="uk-nav-sub">
-                                        <?php if (in_groups('owner')) : ?>
-                                            <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='inventory')?'uk-active':''?>">
-                                                <a href="<?= base_url('stock/inventory') ?>"><?=lang('Global.store');?></a>
-                                            </li>
-                                            <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?>">
-                                                <a href="<?= base_url('stock/supplier') ?>"><?=lang('Global.supplier');?></a>
-                                            </li>
-                                        <?php endif ?>
-                                        <?php if ((in_groups('owner')) || (in_groups('logistik'))) : ?>
-                                            <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?>">
-                                                <a href="<?= base_url('stock/purchase') ?>"><?=lang('Global.purchase');?></a>
-                                            </li>
-                                        <?php endif ?>
-                                        <?php if (in_groups('owner')) : ?>
-                                            <li class="tm-h4 <?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?>">
-                                                <a href="<?= base_url('stockadjustment') ?>"><?=lang('Global.stockAdj');?></a>
-                                            </li>
-                                        <?php endif ?>
-                                            <!-- <li class="tm-h4 </?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='stockcycle')?'uk-active':''?>">
-                                                <a href="</?= base_url('stock/stockcycle') ?>"></?=lang('Global.stockCycle');?></a>
-                                            </li> -->
-                                        <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?>">
-                                            <a href="<?= base_url('stock') ?>"><?=lang('Global.stock');?></a>
-                                        </li>
-                                        <li class="tm-h4 <?=($uri->getSegment(1)==='stockmove')?'uk-active':''?>">
-                                            <a href="<?= base_url('stockmove') ?>"><?=lang('Global.stockMove');?></a>
-                                        </li>
-                                        <!-- </?php if ((in_groups('owner')) || (in_groups('logistik')) || (in_groups('supervisor'))) : ?> -->
-                                            <li class="tm-h4 <?=($uri->getSegment(1)==='stockopname')?'uk-active':''?>">
-                                                <a href="<?= base_url('stockopname') ?>">Stock Opname</a>
-                                            </li>
-                                        <!-- </?php endif ?> -->
-                                    </ul>
-                                </li>
-                            <?php endif ?>
+                    <?= view('partials/inventory_menu', ['uri' => $uri]) ?>
                             <?php if (in_groups(['owner','supervisor'])) : ?>
                                 <li class="tm-main-navbar <?=($uri->getSegment(1)==='outlet')?'uk-active':''?>">
                                     <a class="tm-h3" href="<?= base_url('outlet') ?>"><img src="img/layout/outlet.svg" uk-svg><?=lang('Global.outlet');?></a>
@@ -779,46 +738,7 @@
                             <a class="tm-h3" href="<?= base_url('user') ?>"><img src="img/layout/pegawai.svg" uk-svg><?=lang('Global.employee');?></a>
                         </li>
                     <?php endif ?>
-                    <?php if (!in_groups('investor')) : ?>
-                        <!-- <li class="tm-main-navbar uk-parent </?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?></?=($uri->getSegment(1)==='stockmove')?'uk-active':''?></?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?></?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='stockcycle')?'uk-active':''?>"> -->
-                        <li class="tm-main-navbar uk-parent <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?><?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?><?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?><?=($uri->getSegment(1)==='stockmove')?'uk-active':''?><?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?><?=($uri->getSegment(1)==='stockopname')?'uk-active':''?>">
-                            <a class="tm-h3" href=""><img src="img/layout/inventori.svg" uk-svg><?=lang('Global.inventory');?><span uk-nav-parent-icon></span></a>
-                            <ul class="uk-nav-sub">
-                                <?php if (in_groups('owner')) : ?>
-                                    <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='inventory')?'uk-active':''?>">
-                                        <a href="<?= base_url('stock/inventory') ?>"><?=lang('Global.store');?></a>
-                                    </li>
-                                    <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='supplier')?'uk-active':''?>">
-                                        <a href="<?= base_url('stock/supplier') ?>"><?=lang('Global.supplier');?></a>
-                                    </li>
-                                <?php endif ?>
-                                <?php if ((in_groups('owner')) || (in_groups('logistik'))) : ?>
-                                    <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='purchase')?'uk-active':''?>">
-                                        <a href="<?= base_url('stock/purchase') ?>"><?=lang('Global.purchase');?></a>
-                                    </li>
-                                <?php endif ?>
-                                <?php if (in_groups('owner')) : ?>
-                                    <li class="tm-h4 <?=($uri->getSegment(1)==='stockadjustment')?'uk-active':''?>">
-                                        <a href="<?= base_url('stockadjustment') ?>"><?=lang('Global.stockAdj');?></a>
-                                    </li>
-                                <?php endif ?>
-                                    <!-- <li class="tm-h4 </?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='stockcycle')?'uk-active':''?>">
-                                        <a href="</?= base_url('stock/stockcycle') ?>"></?=lang('Global.stockCycle');?></a>
-                                    </li> -->
-                                <li class="tm-h4 <?=($uri->getSegment(1)==='stock')&&($uri->getSegment(2)==='')?'uk-active':''?>">
-                                    <a href="<?= base_url('stock') ?>"><?=lang('Global.stock');?></a>
-                                </li>
-                                <li class="tm-h4 <?=($uri->getSegment(1)==='stockmove')?'uk-active':''?>">
-                                    <a href="<?= base_url('stockmove') ?>"><?=lang('Global.stockMove');?></a>
-                                </li>
-                                <!-- </?php if ((in_groups('owner')) || (in_groups('logistik')) || (in_groups('supervisor'))) : ?> -->
-                                    <li class="tm-h4 <?=($uri->getSegment(1)==='stockopname')?'uk-active':''?>">
-                                        <a href="<?= base_url('stockopname') ?>">Stock Opname</a>
-                                    </li>
-                                <!-- </?php endif ?> -->
-                            </ul>
-                        </li>
-                    <?php endif ?>
+                    <?= view('partials/inventory_menu', ['uri' => $uri]) ?>
                     <?php if (in_groups(['owner','supervisor'])) : ?>
                         <li class="tm-main-navbar <?=($uri->getSegment(1)==='outlet')?'uk-active':''?>">
                             <a class="tm-h3" href="<?= base_url('outlet') ?>"><img src="img/layout/outlet.svg" uk-svg><?=lang('Global.outlet');?></a>

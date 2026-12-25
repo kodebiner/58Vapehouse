@@ -138,7 +138,7 @@ class Product extends BaseController
             $totalbase[]    = (int)$cap->qty * (int)$cap->baseprice;
         }
 
-        $categories = $CategoryModel->findAll();
+        $categories = $CategoryModel->where('status', 1)->findAll();
         $stockchart = array();
         foreach ($categories as $cat) {
             $stockbuilder       = $db->table('stock');
@@ -176,7 +176,7 @@ class Product extends BaseController
                 'qty'       => $srkchrt['qty'],
                 'bqty'      => $srkchrt['bqty'],
                 'stock'     => $srkchrt['stock'],
-                'persen'    => number_format(($srkchrt['qty'] / $percentage * 100), 2),
+                'persen'    => number_format($percentage > 0 ? ($srkchrt['qty'] / $percentage * 100) : 0, 2),
             ];
         }
 
@@ -196,6 +196,19 @@ class Product extends BaseController
             $stockcount = array_sum(array_column($StockModel->where('outletid', $this->data['outletPick'])->find(), 'qty'));
         }
 
+        // Purchase ages are independent of the selected outlet and stock transfers.
+        $lastPurchases = [];
+        if ($variantid) {
+            $purchaseRows = $db->table('purchasedetail pd')
+                ->select('pd.variantid, MAX(p.date) AS last_purchase', false)
+                ->join('purchase p', 'p.id = pd.purchaseid')
+                ->where('p.status', 1)->where('pd.qty >', 0)
+                ->where('p.date >', '0000-00-00 00:00:00')
+                ->whereIn('pd.variantid', $variantid)->groupBy('pd.variantid')->get()->getResultArray();
+            $lastPurchases = array_column($purchaseRows, 'last_purchase', 'variantid');
+        }
+        $productAges = \App\Libraries\ProductAge::summarize($variant, $stock, $lastPurchases);
+
         // Parsing Data to View
         $data                   = $this->data;
         $data['title']          = lang('Global.productList');
@@ -208,6 +221,7 @@ class Product extends BaseController
         $data['brandlist']      = $brandlist;
         $data['variants']       = $variant;
         $data['stocks']         = $stock;
+        $data['productAges']    = $productAges;
         $data['pager']          = $ProductModel->pager;
         $data['productcount']   = $productcount;
         $data['stockcount']     = $stockcount;

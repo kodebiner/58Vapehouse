@@ -152,9 +152,10 @@ mkcert.exe
 docker/certs/*.key
 .dockerignore
 docker/
-scripts/
+/scripts/*
 compose.yaml
 
 # Database
 vape1906_58vapehouse.sql
 backup_vape1906_58vapehouse.sql
+docs/*
