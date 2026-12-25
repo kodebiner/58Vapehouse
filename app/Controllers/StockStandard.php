@@ -8,13 +8,13 @@ class StockStandard extends BaseController
 {
     private function mayAdjust(): bool
     {
-        return in_groups(['owner', 'logistik']) && $this->data['outletPick'] !== null
+        return $this->mayView() && $this->data['outletPick'] !== null
             && in_array((int) $this->data['outletPick'], $this->data['allowedOutletIds'], true);
     }
 
     private function mayView(): bool
     {
-        return in_groups(['owner', 'supervisor', 'logistik', 'operator']);
+        return in_groups(['owner', 'supervisor', 'investor', 'logistik', 'operator']);
     }
 
     public function index()
@@ -58,7 +58,7 @@ class StockStandard extends BaseController
     public function items()
     {
         if (!$this->mayAdjust()) {
-            return $this->response->setStatusCode(403)->setJSON(['message' => 'Pilih outlet dan gunakan akun owner atau logistik.']);
+            return $this->response->setStatusCode(403)->setJSON(['message' => 'Pilih outlet yang dapat diakses dan gunakan akun tim retail.']);
         }
         $search = trim((string) $this->request->getGet('search'));
         if (mb_strlen($search) < 2) {
@@ -71,7 +71,7 @@ class StockStandard extends BaseController
     public function save()
     {
         if (!$this->mayAdjust()) {
-            return $this->response->setStatusCode(403)->setBody('Penyesuaian hanya dapat dilakukan owner/logistik pada satu outlet.');
+            return $this->response->setStatusCode(403)->setBody('Penyesuaian hanya dapat dilakukan tim retail pada satu outlet yang dapat diakses.');
         }
         // Reject stale forms after the user changes the outlet in another tab.
         if ((string) $this->request->getPost('outletid') !== (string) $this->data['outletPick']) {

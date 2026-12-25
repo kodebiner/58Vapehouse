@@ -29,9 +29,13 @@ $inventoryActive = in_array($inventorySection, ['stock', 'stockstandard', 'stock
             <li class="tm-h4 <?= $inventorySection === 'stock' && $inventoryPage === '' ? 'uk-active' : '' ?>">
                 <a href="<?= base_url('stock') ?>"><?= lang('Global.stock') ?></a>
             </li>
+        <?php endif; ?>
+        <?php if (in_groups(['owner', 'supervisor', 'investor', 'logistik', 'operator'])) : ?>
             <li class="tm-h4 <?= $inventorySection === 'stockstandard' ? 'uk-active' : '' ?>">
                 <a href="<?= base_url('stockstandard') ?>"><?= lang('Global.standardStock') ?></a>
             </li>
+        <?php endif; ?>
+        <?php if (in_groups(['owner', 'supervisor', 'logistik', 'operator'])) : ?>
             <li class="tm-h4 <?= $inventorySection === 'stockmove' ? 'uk-active' : '' ?>">
                 <a href="<?= base_url('stockmove') ?>"><?= lang('Global.stockMove') ?></a>
             </li>

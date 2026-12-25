@@ -432,12 +432,12 @@ $routes->group('stockmove', ['filter'=>'login'], function($routes){
     $routes->get('stockmovementprint/(:num)', 'StockMovement::print/$1', ['filter' => 'role:owner,supervisor,logistik,operator']);
 });
 
-// Standard stock: viewing follows the stock module; adjustments belong to owner/logistics.
+// Standard stock: all retail team roles can view, export, and adjust their allowed outlets.
 $routes->group('stockstandard', ['filter' => 'login'], function ($routes) {
-    $routes->get('', 'StockStandard::index', ['filter' => 'role:owner,supervisor,logistik,operator']);
-    $routes->get('items', 'StockStandard::items', ['filter' => 'role:owner,logistik']);
-    $routes->post('save', 'StockStandard::save', ['filter' => 'role:owner,logistik']);
-    $routes->get('export', 'StockStandard::export', ['filter' => 'role:owner,supervisor,logistik,operator']);
+    $routes->get('', 'StockStandard::index', ['filter' => 'role:owner,supervisor,investor,logistik,operator']);
+    $routes->get('items', 'StockStandard::items', ['filter' => 'role:owner,supervisor,investor,logistik,operator']);
+    $routes->post('save', 'StockStandard::save', ['filter' => 'role:owner,supervisor,investor,logistik,operator']);
+    $routes->get('export', 'StockStandard::export', ['filter' => 'role:owner,supervisor,investor,logistik,operator']);
 });
 
 // Stock Adjustment
