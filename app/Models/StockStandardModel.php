@@ -22,7 +22,8 @@ class StockStandardModel extends Model
             ->join('users u', 'u.id = ss.updated_by', 'left')
             ->join('brand b', 'b.id = p.brandid', 'left')
             ->join('category c', 'c.id = p.catid', 'left');
-        $builder->whereIn('o.id', $outletIds ?: [-1]);
+        // Keep active and inactive products, but exclude archived products everywhere.
+        $builder->where('p.is_archived', 0)->whereIn('o.id', $outletIds ?: [-1]);
         if ($outletPick !== null) {
             $builder->where('o.id', $outletPick);
         }
